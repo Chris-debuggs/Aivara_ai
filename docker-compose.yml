@@ -1,0 +1,46 @@
+
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./aivara-backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./aivara-backend:/app
+    # Environment variables for the backend (e.g., database URL)
+    environment:
+      - DATABASE_URL=sqlite:///./aivara.db
+      - SECRET_KEY=a_very_secret_key_for_jwt_prod_only
+    depends_on:
+      - db # Assuming a database service if not using sqlite within app
+
+  frontend:
+    build:
+      context: ./aivara-insight-lab-main
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./aivara-insight-lab-main:/app
+    environment:
+      - VITE_API_URL=http://backend:8000 # Backend service is reachable via 'backend' hostname
+    depends_on:
+      - backend
+
+  # Placeholder for a separate database service if needed (e.g., PostgreSQL)
+  # For SQLite, the backend service usually handles the file-based database directly.
+  db:
+    image: postgres:13-alpine # Example for a PostgreSQL database
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: aivara_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    # No exposed ports usually, backend connects directly
+
+volumes:
+  db_data:
